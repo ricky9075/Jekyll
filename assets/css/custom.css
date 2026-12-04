@@ -1,3 +1,11 @@
+/* 搜尋關鍵字標紅 */
+.highlight {
+    color: red;
+    font-weight: bold;
+    background-color: #fff0f0;
+    padding: 1px 3px;
+    border-radius: 3px;
+}
 /* Archive 文章列表 */
 
 .archive-item {
