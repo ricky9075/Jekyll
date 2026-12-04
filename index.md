@@ -24,35 +24,6 @@ title: 技術筆記
 
 </div>
 
-<!-- ===== 技術分類 ===== -->
-
-<h2 class="section-title">技術分類</h2>
-
-<div class="category-grid">
-
-  <a class="category-card" href="{{ '/categories/git/' | relative_url }}">
-    <strong>Git</strong>
-    <span>版本控制、分支管理、Release 流程</span>
-  </a>
-
-  <a class="category-card" href="{{ '/categories/csharp/' | relative_url }}">
-    <strong>C# / ASP.NET</strong>
-    <span>程式開發、Web 技術、系統整合</span>
-  </a>
-
-  <a class="category-card" href="{{ '/categories/python/' | relative_url }}">
-    <strong>Python</strong>
-    <span>Python 語法、自動化與應用</span>
-  </a>
-
-  <a class="category-card" href="{{ '/categories/ai/' | relative_url }}">     <strong>AI / LLM</strong>     <span>大型語言模型、Prompt、AI 應用</span>   </a>
-
-  <a class="category-card" href="{{ '/categories/database/' | relative_url }}">     <strong>Database</strong>     <span>SQL、資料庫設計與效能調校</span>   </a>
-
-  <a class="category-card" href="{{ '/categories/others/' | relative_url }}">     <strong>Others</strong>     <span>其他技術研究與開發心得</span>   </a>
-
-</div>
-
 <!-- ===== 最新文章 ===== -->
 
 <h2 class="section-title">最新文章</h2>
@@ -90,18 +61,6 @@ title: 技術筆記
 <p>目前還沒有文章，歡迎開始新增你的第一篇技術筆記！</p>
 
 {% endif %}
-
-<!-- ===== 快速連結 ===== -->
-
-<h2 class="section-title">快速導覽</h2>
-
-<div class="quick-links">
-
-  <a href="{{ '/archive/' | relative_url }}">     瀏覽所有文章 →   </a>
-
-  <a href="https://github.com/">     GitHub →   </a>
-
-</div>
 
 <hr>
 
