@@ -2,6 +2,9 @@
 layout: default
 title: 技術筆記
 ---
+
+<link rel="stylesheet" href="{{ '/assets/css/custom.css' | relative_url }}">
+
 <!-- ===== 歡迎區塊 ===== -->
 
 <div class="hero">
