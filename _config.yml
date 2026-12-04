@@ -8,7 +8,7 @@ theme: minima
 
 # 部落格設定
 permalink: /blog/:year/:month/:title/
-paginate: 5
+paginate: 5 # 文章列表每一頁最多顯示 5 篇文章
 
 # 社群連結
 github_username: yourusername
@@ -17,4 +17,4 @@ linkedin_username: yourusername
 
 # Markdown 設定
 markdown: kramdown
-highlighter: rouge
+highlighter: rouge # 是設定 Jekyll 使用 Rouge 程式碼語法高亮工具。
