@@ -1,3 +1,29 @@
+/* Archive 文章列表 */
+
+.archive-item {
+    padding: 14px 18px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.archive-item a {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.archive-item a:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
+.archive-date {
+    color: #6b7280;
+    font-size: 14px;
+    min-width: 100px;
+}
 /* ========================================
    網站全螢幕寬度設定
    ======================================== */
