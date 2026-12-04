@@ -1,0 +1,108 @@
+/* ========================================
+   網站全螢幕寬度設定
+   ======================================== */
+
+/* 導覽列 */
+.site-header .wrapper {
+    max-width: none;
+    width: 100%;
+    padding-left: 24px;
+    padding-right: 24px;
+    box-sizing: border-box;
+}
+
+/* 主要文章內容 */
+.page-content .wrapper {
+    max-width: none;
+    width: 100%;
+    padding-left: 24px;
+    padding-right: 24px;
+    box-sizing: border-box;
+}
+
+/* Footer */
+.site-footer .wrapper {
+    max-width: none;
+    width: 100%;
+    padding-left: 24px;
+    padding-right: 24px;
+    box-sizing: border-box;
+}
+
+/* ========================================
+   搜尋框樣式
+   ======================================== */
+
+.search-section {
+    margin: 30px 0;
+}
+
+.search-input {
+    width: 100%;
+    padding: 14px 16px;
+    font-size: 16px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    box-sizing: border-box;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.search-results {
+    margin-top: 15px;
+}
+
+.search-results ul {
+    list-style: none;
+    padding: 0;
+}
+
+.search-results li {
+    padding: 14px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.search-results a {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.search-results a:hover {
+    color: #2563eb;
+}
+
+.search-date {
+    display: block;
+    margin-top: 5px;
+    font-size: 13px;
+    color: #888;
+}
+
+.search-summary {
+    margin-top: 8px;
+    color: #666;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.search-hint {
+    color: #777;
+    font-size: 14px;
+}
+
+/* ========================================
+   手機版間距
+   ======================================== */
+
+@media (max-width: 600px) {
+    .site-header .wrapper,
+    .page-content .wrapper,
+    .site-footer .wrapper {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+}
