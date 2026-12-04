@@ -1,8 +1,8 @@
 /* 搜尋關鍵字標紅 */
-.highlight {
-    color: red;
+.search-highlight {
+    color: #e53935 !important;
     font-weight: bold;
-    background-color: #fff0f0;
+    background-color: #ffebee;
     padding: 1px 3px;
     border-radius: 3px;
 }
