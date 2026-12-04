@@ -62,6 +62,15 @@ title: 技術筆記
 
 {% endif %}
 
+<!-- ===== 快速連結 ===== -->
+
+<h2 class="section-title">快速導覽</h2>
+
+<div class="quick-links">
+
+  <a href="{{ '/archive/' | relative_url }}">     瀏覽所有文章 →   </a>
+
+</div>
 <hr>
 
 <p style="text-align:center; color:#9ca3af; font-size:0.85em;">   Keep Learning · Keep Building · Keep Improving </p>
