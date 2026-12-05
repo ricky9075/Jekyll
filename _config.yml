@@ -1,7 +1,7 @@
-title: 我的資安研究站
-description: 記錄資安學習與研究的技術部落格
-author: Your Name
-email: your@email.com
+title: Ricky blog
+description: 記錄Ricky大小事部落格
+author: Ricky Huang
+email: ricky2100@gmail.com
 
 # 主題設定
 theme: minima
@@ -11,9 +11,9 @@ permalink: /blog/:year/:month/:title/
 paginate: 5 # 文章列表每一頁最多顯示 5 篇文章
 
 # 社群連結
-github_username: yourusername
-twitter_username: yourusername
-linkedin_username: yourusername
+# github_username: yourusername
+# twitter_username: yourusername
+# linkedin_username: yourusername
 
 # Markdown 設定
 markdown: kramdown
