@@ -6,64 +6,107 @@ document.addEventListener("DOMContentLoaded", function () {
         ".post-content div.highlighter-rouge"
     );
 
+    // 語言名稱對照表
+    const languageNames = {
+        "csharp": "C#",
+        "cs": "C#",
+        "javascript": "JavaScript",
+        "js": "JavaScript",
+        "powershell": "PowerShell",
+        "ps1": "PowerShell",
+        "sql": "SQL",
+        "python": "Python",
+        "py": "Python",
+        "html": "HTML",
+        "css": "CSS",
+        "xml": "XML",
+        "json": "JSON",
+        "yaml": "YAML",
+        "yml": "YAML",
+        "bash": "Bash",
+        "shell": "Shell",
+        "typescript": "TypeScript",
+        "ts": "TypeScript",
+        "java": "Java",
+        "php": "PHP",
+        "ruby": "Ruby",
+        "go": "Go",
+        "rust": "Rust",
+        "plaintext": "Text",
+        "text": "Text"
+    };
+
     codeBlocks.forEach(function (block) {
 
-        // 避免重複建立按鈕
         if (block.querySelector(".copy-code-btn")) return;
 
         const code = block.querySelector("pre code");
 
         if (!code) return;
 
-        // 設定程式碼區塊
         block.style.position = "relative";
 
-        // 建立 Copy 按鈕
-        const button = document.createElement("button");
+        // 從 Rouge 的 class 判斷語言
+        const classes = [
+            ...block.classList,
+            ...code.classList
+        ];
 
+        let language = "Code";
+
+        for (const className of classes) {
+
+            const match = className.match(
+                /^(?:language-|highlight-)(.+)$/
+            );
+
+            if (match) {
+                const key = match[1].toLowerCase();
+
+                language = languageNames[key] || key;
+                break;
+            }
+        }
+
+        // 建立右上角工具列
+        const toolbar = document.createElement("div");
+        toolbar.className = "code-toolbar";
+
+        // 語言標籤
+        const languageLabel = document.createElement("span");
+        languageLabel.className = "code-language";
+        languageLabel.textContent = language;
+
+        // Copy 按鈕
+        const button = document.createElement("button");
         button.className = "copy-code-btn";
-        button.textContent = "Copy";
         button.type = "button";
+        button.textContent = "Copy";
 
         button.addEventListener("click", async function () {
 
-            const text = code.innerText;
-
             try {
 
-                await navigator.clipboard.writeText(text);
+                await navigator.clipboard.writeText(code.innerText);
 
                 button.textContent = "Copied!";
 
-                setTimeout(function () {
-                    button.textContent = "Copy";
-                }, 1500);
-
             } catch (error) {
 
-                // 備用複製方式
-                const textarea = document.createElement("textarea");
-
-                textarea.value = text;
-                document.body.appendChild(textarea);
-
-                textarea.select();
-
-                const success = document.execCommand("copy");
-
-                textarea.remove();
-
-                button.textContent = success ? "Copied!" : "Failed";
-
-                setTimeout(function () {
-                    button.textContent = "Copy";
-                }, 1500);
+                button.textContent = "Copy Failed";
 
             }
 
+            setTimeout(function () {
+                button.textContent = "Copy";
+            }, 1500);
+
         });
 
-        block.appendChild(button);
+        toolbar.appendChild(languageLabel);
+        toolbar.appendChild(button);
+
+        block.appendChild(toolbar);
 
     });
 
