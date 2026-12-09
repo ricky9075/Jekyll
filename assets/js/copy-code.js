@@ -36,9 +36,12 @@ document.addEventListener("DOMContentLoaded", function () {
         "text": "Text"
     };
 
+    // 超過幾行才顯示收合按鈕
+    const COLLAPSE_LINES = 15;
+
     codeBlocks.forEach(function (block) {
 
-        if (block.querySelector(".copy-code-btn")) return;
+        if (block.querySelector(".code-toolbar")) return;
 
         const code = block.querySelector("pre code");
 
@@ -46,7 +49,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         block.style.position = "relative";
 
-        // 從 Rouge 的 class 判斷語言
+        // 判斷程式語言
         const classes = [
             ...block.classList,
             ...code.classList
@@ -62,13 +65,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (match) {
                 const key = match[1].toLowerCase();
-
                 language = languageNames[key] || key;
                 break;
             }
         }
 
-        // 建立右上角工具列
+        // 建立工具列
         const toolbar = document.createElement("div");
         toolbar.className = "code-toolbar";
 
@@ -78,33 +80,69 @@ document.addEventListener("DOMContentLoaded", function () {
         languageLabel.textContent = language;
 
         // Copy 按鈕
-        const button = document.createElement("button");
-        button.className = "copy-code-btn";
-        button.type = "button";
-        button.textContent = "Copy";
+        const copyButton = document.createElement("button");
+        copyButton.className = "copy-code-btn";
+        copyButton.type = "button";
+        copyButton.textContent = "Copy";
 
-        button.addEventListener("click", async function () {
+        copyButton.addEventListener("click", async function () {
 
             try {
-
                 await navigator.clipboard.writeText(code.innerText);
-
-                button.textContent = "Copied!";
-
+                copyButton.textContent = "Copied!";
             } catch (error) {
-
-                button.textContent = "Copy Failed";
-
+                copyButton.textContent = "Copy Failed";
             }
 
             setTimeout(function () {
-                button.textContent = "Copy";
+                copyButton.textContent = "Copy";
             }, 1500);
 
         });
 
         toolbar.appendChild(languageLabel);
-        toolbar.appendChild(button);
+        toolbar.appendChild(copyButton);
+
+        // 計算程式碼行數
+        const lineCount = code.innerText.split("\n").length;
+
+        // 超過指定行數才加入收合功能
+        if (lineCount > COLLAPSE_LINES) {
+
+            const pre = block.querySelector("pre");
+
+            const toggleButton = document.createElement("button");
+
+            toggleButton.className = "collapse-code-btn";
+            toggleButton.type = "button";
+            toggleButton.textContent = "收合";
+
+            // 預設顯示完整程式碼
+            toggleButton.setAttribute("aria-expanded", "true");
+
+            toggleButton.addEventListener("click", function () {
+
+                const isExpanded =
+                    toggleButton.getAttribute("aria-expanded") === "true";
+
+                if (isExpanded) {
+
+                    pre.classList.add("code-collapsed");
+                    toggleButton.textContent = "展開";
+                    toggleButton.setAttribute("aria-expanded", "false");
+
+                } else {
+
+                    pre.classList.remove("code-collapsed");
+                    toggleButton.textContent = "收合";
+                    toggleButton.setAttribute("aria-expanded", "true");
+
+                }
+
+            });
+
+            toolbar.appendChild(toggleButton);
+        }
 
         block.appendChild(toolbar);
 
