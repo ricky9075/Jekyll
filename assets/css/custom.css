@@ -1,3 +1,193 @@
+.post-content .highlighter-rouge .highlight {
+    transition: max-height 0.3s ease;
+}
+/* 程式碼區塊 */
+.post-content div.highlighter-rouge {
+    position: relative;
+    margin-bottom: 20px;
+}
+
+/* 右上角工具列 */
+.code-toolbar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 10;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 程式語言 */
+.code-language {
+    font-size: 12px;
+    color: #888;
+    font-weight: 600;
+}
+
+/* Copy 按鈕 */
+.copy-code-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+
+    color: #555;
+    background: #f5f5f5;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+
+    cursor: pointer;
+}
+
+.copy-code-btn:hover {
+    background: #e0e0e0;
+    color: #222;
+}
+
+/* 複製成功 */
+.copy-code-btn:active {
+    background: #d4edda;
+}
+/* 程式碼工具列 */
+.code-toolbar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 10;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 程式碼語言 */
+.code-language {
+    font-size: 12px;
+    color: #888;
+    font-weight: 600;
+}
+
+/* Copy、收合按鈕共用 */
+.copy-code-btn,
+.collapse-code-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+    color: #555;
+    background: #f5f5f5;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.copy-code-btn:hover,
+.collapse-code-btn:hover {
+    background: #e0e0e0;
+    color: #222;
+}
+
+/* 程式碼區塊收合動畫 */
+.post-content pre {
+    transition: max-height 0.3s ease;
+}
+
+/* 收合時底部漸層 */
+.post-content pre.code-collapsed::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: linear-gradient(
+        to bottom,
+        transparent,
+        rgba(240, 240, 240, 0.95)
+    );
+    pointer-events: none;
+}
+/* 文章圖片滑鼠效果 */
+.post-content img.lightbox-thumbnail {
+    cursor: zoom-in;
+}
+
+/* Lightbox 背景 */
+#image-lightbox {
+    display: none;
+    position: fixed;
+    z-index: 99999;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    justify-content: center;
+    align-items: center;
+}
+
+/* 開啟狀態 */
+#image-lightbox.active {
+    display: flex;
+}
+
+/* 放大圖片 */
+#image-lightbox .lightbox-image {
+    max-width: 90%;
+    max-height: 85vh;
+    object-fit: contain;
+    cursor: default;
+}
+
+/* 按鈕共用樣式 */
+#image-lightbox button {
+    position: absolute;
+    color: white;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 36px;
+    padding: 10px 18px;
+}
+
+/* 關閉 */
+#image-lightbox .lightbox-close {
+    top: 15px;
+    right: 20px;
+    font-size: 42px;
+}
+
+/* 上一張 */
+#image-lightbox .lightbox-prev {
+    left: 15px;
+}
+
+/* 下一張 */
+#image-lightbox .lightbox-next {
+    right: 15px;
+}
+
+/* 圖片數量 */
+#image-lightbox .lightbox-counter {
+    position: absolute;
+    bottom: 20px;
+    color: white;
+    font-size: 14px;
+}
+
+/* 手機版 */
+@media (max-width: 600px) {
+    #image-lightbox .lightbox-image {
+        max-width: 95%;
+        max-height: 80vh;
+    }
+
+    #image-lightbox button {
+        font-size: 28px;
+    }
+}
+mark {
+    background-color: #fff176;
+    color: #333;
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-weight: bold;
+}
 /* 搜尋關鍵字標紅 */
 .search-highlight {
     color: #e53935 !important;
