@@ -1,3 +1,6 @@
+.post-content .highlighter-rouge .highlight {
+    transition: max-height 0.3s ease;
+}
 /* 程式碼區塊 */
 .post-content div.highlighter-rouge {
     position: relative;
