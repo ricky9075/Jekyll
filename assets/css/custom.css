@@ -45,6 +45,65 @@
 .copy-code-btn:active {
     background: #d4edda;
 }
+/* 程式碼工具列 */
+.code-toolbar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 10;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 程式碼語言 */
+.code-language {
+    font-size: 12px;
+    color: #888;
+    font-weight: 600;
+}
+
+/* Copy、收合按鈕共用 */
+.copy-code-btn,
+.collapse-code-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+    color: #555;
+    background: #f5f5f5;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.copy-code-btn:hover,
+.collapse-code-btn:hover {
+    background: #e0e0e0;
+    color: #222;
+}
+
+/* 收合程式碼 */
+.post-content pre.code-collapsed {
+    max-height: 320px;
+    overflow: hidden;
+    position: relative;
+}
+
+/* 收合時底部漸層 */
+.post-content pre.code-collapsed::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: linear-gradient(
+        to bottom,
+        transparent,
+        rgba(240, 240, 240, 0.95)
+    );
+    pointer-events: none;
+}
 /* 文章圖片滑鼠效果 */
 .post-content img.lightbox-thumbnail {
     cursor: zoom-in;
