@@ -121,24 +121,30 @@ document.addEventListener("DOMContentLoaded", function () {
             toggleButton.setAttribute("aria-expanded", "true");
 
             toggleButton.addEventListener("click", function () {
-
+            
                 const isExpanded =
                     toggleButton.getAttribute("aria-expanded") === "true";
-
+            
                 if (isExpanded) {
-
-                    pre.classList.add("code-collapsed");
+            
+                    // 收合程式碼
+                    pre.style.setProperty("max-height", "180px", "important");
+                    pre.style.setProperty("overflow", "hidden", "important");
+            
                     toggleButton.textContent = "展開";
                     toggleButton.setAttribute("aria-expanded", "false");
-
+            
                 } else {
-
-                    pre.classList.remove("code-collapsed");
+            
+                    // 展開程式碼
+                    pre.style.removeProperty("max-height");
+                    pre.style.removeProperty("overflow");
+            
                     toggleButton.textContent = "收合";
                     toggleButton.setAttribute("aria-expanded", "true");
-
+            
                 }
-
+            
             });
 
             toolbar.appendChild(toggleButton);
