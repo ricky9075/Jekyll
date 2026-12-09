@@ -82,11 +82,9 @@
     color: #222;
 }
 
-/* 收合程式碼 */
-.post-content pre.code-collapsed {
-    max-height: 320px;
-    overflow: hidden;
-    position: relative;
+/* 程式碼區塊收合動畫 */
+.post-content pre {
+    transition: max-height 0.3s ease;
 }
 
 /* 收合時底部漸層 */
