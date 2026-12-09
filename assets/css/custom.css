@@ -1,3 +1,10 @@
+mark {
+    background-color: #fff176;
+    color: #333;
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-weight: bold;
+}
 /* 搜尋關鍵字標紅 */
 .search-highlight {
     color: #e53935 !important;
