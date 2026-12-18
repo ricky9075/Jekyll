@@ -1,19 +1,21 @@
+
 <link rel="stylesheet" href="{{ '/assets/css/custom.css' | relative_url }}">
 
 {% if page.path %}
 <meta name="markdown-source-path" content="{{ page.path | escape }}">
 {% endif %}
 
-<!-- Obsidian ==文字== 高亮 -->
+<!-- Prism CSS -->
+<link rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css">
+
+<!-- 原有功能 -->
 <script src="{{ '/assets/js/highlight.js' | relative_url }}" defer></script>
+<script src="{{ '/assets/js/lightbox.js' | relative_url }}" defer></script>
 
 <!-- Prism -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js" defer></script>
 
-<!-- Lightbox -->
-<script src="{{ '/assets/js/lightbox.js' | relative_url }}" defer></script>
-
-<!-- Code -->
-<script src="{{ '/assets/js/copy-code.js?v=5' | relative_url }}" defer></script>
+<!-- 程式碼工具列及 hl 高亮 -->
+<script src="{{ '/assets/js/copy-code.js?v=6' | relative_url }}" defer></script>
