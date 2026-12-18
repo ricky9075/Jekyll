@@ -1,7 +1,20 @@
 
 document.addEventListener("DOMContentLoaded", async function () {
 
+    const content = document.querySelector(
+        ".post-content, .page-content"
+    );
+
+    if (!content) return;
+
+    const MAX_LINES = 15;
+    const REPOSITORY = "ricky9075/Jekyll";
+    const BRANCH = "main";
+
+    // ----------------------------------------
     // 語言名稱對照表
+    // ----------------------------------------
+
     const languageNames = {
         "csharp": "C#",
         "cs": "C#",
@@ -31,37 +44,110 @@ document.addEventListener("DOMContentLoaded", async function () {
         "text": "Text"
     };
 
-    // 超過幾行才顯示收合按鈕
-    const COLLAPSE_LINES = 15;
 
-    // --------------------------------------------------
-    // 1. 讀取文章原始 Markdown
-    // --------------------------------------------------
+    // ----------------------------------------
+    // CSS 樣式
+    // ----------------------------------------
+
+    const style = document.createElement("style");
+
+    style.textContent = `
+        .code-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 8px;
+            background: #f3f3f3;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .code-language {
+            margin-right: auto;
+            font-size: 12px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .code-toolbar button {
+            cursor: pointer;
+            padding: 4px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: white;
+            font-size: 12px;
+        }
+
+        .code-toolbar button:hover {
+            background: #e8e8e8;
+        }
+
+        .code-block-collapsed {
+            max-height: 360px;
+            overflow: hidden !important;
+        }
+
+        .hl-code-block .highlight {
+            overflow-x: auto;
+        }
+
+        .hl-code-block pre {
+            white-space: pre;
+        }
+
+        .hl-code-block .code-line {
+            display: block;
+            white-space: pre;
+            min-height: 1.5em;
+        }
+
+        .hl-code-block .code-line.hl-line {
+            background-color: #fff2a8;
+        }
+    `;
+
+    document.head.appendChild(style);
+
+
+    // ----------------------------------------
+    // 讀取原始 Markdown
+    // ----------------------------------------
 
     async function loadMarkdown() {
 
-        const pathElement = document.querySelector(
+        const meta = document.querySelector(
             'meta[name="markdown-source-path"]'
         );
 
-        if (!pathElement) {
-            console.warn("找不到 Markdown 原始檔路徑");
-            return;
+        if (!meta || !meta.content) {
+            console.error("找不到 markdown-source-path");
+            return null;
         }
 
-        const markdownPath = pathElement.content;
+        const path = meta.content;
 
-        if (!markdownPath.startsWith("_posts/")) {
-            return;
+        if (!path.startsWith("_posts/")) {
+            console.error("Markdown 路徑不正確：", path);
+            return null;
         }
 
-        const rawUrl =
-            "https://raw.githubusercontent.com/ricky9075/Jekyll/main/" +
-            encodeURI(markdownPath);
+        const encodedPath = path
+            .split("/")
+            .map(function (part) {
+                return encodeURIComponent(part);
+            })
+            .join("/");
+
+        const url =
+            "https://raw.githubusercontent.com/" +
+            REPOSITORY + "/" +
+            BRANCH + "/" +
+            encodedPath;
 
         try {
 
-            const response = await fetch(rawUrl);
+            const response = await fetch(url, {
+                cache: "no-store"
+            });
 
             if (!response.ok) {
                 throw new Error("HTTP " + response.status);
@@ -71,67 +157,182 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         } catch (error) {
 
-            console.error("讀取 Markdown 失敗：", error);
+            console.error("讀取原始 Markdown 失敗：", error);
             return null;
         }
     }
 
-    // --------------------------------------------------
-    // 2. 解析 hl: 程式碼區塊
-    // --------------------------------------------------
+
+    // ----------------------------------------
+    // 解析 hl 程式碼區塊
+    // ----------------------------------------
 
     function parseHighlightBlocks(markdown) {
 
+        const lines = markdown
+            .replace(/\r\n/g, "\n")
+            .replace(/\r/g, "\n")
+            .split("\n");
+
         const blocks = [];
 
-        const regex =
-            /^ {0,3}(`{3,}|~{3,})[ \t]*([^\s`~]+)[ \t]+hl:([^\r\n]+)\r?\n([\s\S]*?)^ {0,3}\1[ \t]*$/gm;
+        let i = 0;
 
-        let match;
+        while (i < lines.length) {
 
-        while ((match = regex.exec(markdown)) !== null) {
+            const opening = lines[i].match(
+                /^ {0,3}(`{3,}|~{3,})[ \t]*([a-zA-Z0-9_+-]+)[ \t]+hl:([^\r\n]+)[ \t]*$/
+            );
+
+            if (!opening) {
+                i++;
+                continue;
+            }
+
+            const fence = opening[1];
+            const language = opening[2].toLowerCase();
+            const highlightText = opening[3].trim();
+
+            const keywords = highlightText
+                .split(/[,\s]+/)
+                .flatMap(function (item) {
+                    return item.split(/[-_]+/);
+                })
+                .filter(Boolean);
+
+            const codeLines = [];
+
+            i++;
+
+            let closed = false;
+
+            while (i < lines.length) {
+
+                const closing = lines[i].match(
+                    /^ {0,3}(`+|~+)[ \t]*$/
+                );
+
+                if (
+                    closing &&
+                    closing[1][0] === fence[0] &&
+                    closing[1].length >= fence.length
+                ) {
+                    closed = true;
+                    i++;
+                    break;
+                }
+
+                codeLines.push(lines[i]);
+                i++;
+            }
+
+            if (!closed) {
+
+                console.warn(
+                    "找不到程式碼區塊結尾：",
+                    language
+                );
+
+                continue;
+            }
 
             blocks.push({
-                fence: match[1],
-                language: match[2].toLowerCase(),
-                keywords: match[3]
-                    .split(",")
-                    .map(x => x.trim())
-                    .filter(Boolean),
-                code: match[4]
+                fence: fence,
+                language: language,
+                highlightText: highlightText,
+                keywords: keywords,
+                code: codeLines.join("\n")
             });
         }
 
         return blocks;
     }
 
-    // --------------------------------------------------
-    // 3. 使用 Prism.js 產生語法高亮
-    // --------------------------------------------------
+
+    // ----------------------------------------
+    // HTML 編碼
+    // ----------------------------------------
+
+    function escapeHTML(text) {
+
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+
+    // ----------------------------------------
+    // Prism Token 拆成逐行 Token
+    // 保留多行註解及字串的語法狀態
+    // ----------------------------------------
+
+    function splitTokenLines(nodes) {
+
+        const result = [[]];
+
+        nodes.forEach(function (node) {
+
+            if (typeof node === "string") {
+
+                const parts = node.split("\n");
+
+                parts.forEach(function (part, index) {
+
+                    if (part !== "") {
+                        result[result.length - 1].push(part);
+                    }
+
+                    if (index < parts.length - 1) {
+                        result.push([]);
+                    }
+                });
+
+                return;
+            }
+
+            if (node && typeof node === "object" && node.type) {
+
+                const childNodes = Array.isArray(node.content)
+                    ? node.content
+                    : [node.content];
+
+                const childLines = splitTokenLines(childNodes);
+
+                childLines.forEach(function (children, index) {
+
+                    if (!result[index]) {
+                        result[index] = [];
+                    }
+
+                    result[index].push(
+                        new Prism.Token(
+                            node.type,
+                            children,
+                            node.alias
+                        )
+                    );
+                });
+            }
+        });
+
+        return result;
+    }
+
+
+    // ----------------------------------------
+    // 建立 hl 程式碼區塊
+    // ----------------------------------------
 
     function createCodeBlock(item) {
 
-        const language = item.language;
+        const wrapper = document.createElement("div");
 
-        const prismLanguage = {
-            "cs": "csharp"
-        }[language] || language;
-
-        const prismReady =
-            typeof Prism !== "undefined" &&
-            Prism.languages &&
-            Prism.languages[prismLanguage];
-        
-        const grammar = prismReady
-            ? Prism.languages[prismLanguage]
-            : null;
-
-        const block = document.createElement("div");
-
-        block.className =
-            "language-" + language + " highlighter-rouge";
-
-        block.style.position = "relative";
+        wrapper.className =
+            "language-" + item.language +
+            " highlighter-rouge hl-code-block";
 
         const highlight = document.createElement("div");
         highlight.className = "highlight";
@@ -140,27 +341,52 @@ document.addEventListener("DOMContentLoaded", async function () {
         pre.className = "highlight";
 
         const code = document.createElement("code");
+        code.className = "language-" + item.language;
 
-        code.className = "language-" + language;
+        const rawCode = item.code.replace(/\r/g, "");
 
-        // 保存原始程式碼，Copy 時使用
-        code.dataset.rawCode = item.code;
+        // 保存原始程式碼，複製時不受 HTML 影響
+        code.dataset.rawCode = rawCode;
 
-        // 逐行處理，保留 Prism 的語法顏色
-        const lines = item.code.split("\n");
+        const lines = rawCode.split("\n");
 
-        // 避免最後一個換行產生多餘空白行
-        if (lines[lines.length - 1] === "") {
-            lines.pop();
+        const prismLanguage =
+            item.language === "cs"
+                ? "csharp"
+                : item.language;
+
+        const prismReady =
+            typeof Prism !== "undefined" &&
+            Prism.languages &&
+            Prism.languages[prismLanguage];
+
+        let tokenLines = null;
+
+        // Prism 載入成功才進行語法上色
+        if (prismReady) {
+
+            try {
+
+                const tokens = Prism.tokenize(
+                    rawCode,
+                    Prism.languages[prismLanguage]
+                );
+
+                tokenLines = splitTokenLines(tokens);
+
+            } catch (error) {
+
+                console.error("Prism 語法處理失敗：", error);
+            }
         }
 
-        lines.forEach(function (line) {
+        lines.forEach(function (line, index) {
 
             const lineElement = document.createElement("span");
 
             lineElement.className = "code-line";
 
-            // 判斷這一行是否包含指定關鍵字
+            // 判斷是否包含指定關鍵字
             const matched = item.keywords.some(function (keyword) {
                 return line.includes(keyword);
             });
@@ -169,17 +395,21 @@ document.addEventListener("DOMContentLoaded", async function () {
                 lineElement.classList.add("hl-line");
             }
 
-            if (grammar) {
+            // 有 Prism 就使用語法上色
+            if (tokenLines) {
 
-                lineElement.innerHTML = Prism.highlight(
-                    line,
-                    grammar,
+                lineElement.innerHTML = Prism.Token.stringify(
+                    tokenLines[index] || [],
                     prismLanguage
                 );
 
             } else {
 
-                lineElement.textContent = line;
+                // Prism 無法使用時，退回純文字
+                lineElement.innerHTML =
+                    line === ""
+                        ? "&#8203;"
+                        : escapeHTML(line);
             }
 
             code.appendChild(lineElement);
@@ -187,215 +417,263 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         pre.appendChild(code);
         highlight.appendChild(pre);
-        block.appendChild(highlight);
+        wrapper.appendChild(highlight);
 
-        return block;
+        return wrapper;
     }
 
-    // --------------------------------------------------
-    // 4. 將原始 Markdown 的 hl 區塊替換成新區塊
-    // --------------------------------------------------
 
-    async function rebuildHighlightBlocks() {
+    // ----------------------------------------
+    // 修復 Kramdown 拆開的 hl 程式碼區塊
+    // ----------------------------------------
 
-        const markdown = await loadMarkdown();
-
-        if (!markdown) return;
-
-        const blocks = parseHighlightBlocks(markdown);
-
-        if (blocks.length === 0) return;
-
-        const paragraphs = [
-            ...document.querySelectorAll(".post-content p")
-        ];
+    function rebuildHighlightBlocks(blocks) {
 
         blocks.forEach(function (item) {
 
-            const openingText =
-                item.fence + item.language + " hl:";
+            const paragraphs = Array.from(
+                content.querySelectorAll("p")
+            );
+
+            const marker =
+                item.fence +
+                item.language +
+                " hl:" +
+                item.highlightText;
 
             const paragraph = paragraphs.find(function (p) {
+
                 return p.isConnected &&
-                    p.textContent.includes(openingText);
+                    p.textContent.includes(marker);
             });
 
             if (!paragraph) {
-                console.warn("找不到對應的 hl 程式碼區塊");
-                return;
-            }
 
-            let nextBlock = paragraph.nextElementSibling;
-            
-            while (
-                nextBlock &&
-                !nextBlock.matches(".highlighter-rouge")
-            ) {
-                nextBlock = nextBlock.nextElementSibling;
-            }
-            
-            if (!nextBlock) {
-                console.warn("找不到原始程式碼區塊");
+                console.warn(
+                    "找不到原始 hl 程式碼區塊：",
+                    marker
+                );
+
                 return;
             }
 
             const newBlock = createCodeBlock(item);
 
+            // 找出緊接在錯誤段落後面的 plaintext 區塊
+            let next = paragraph.nextElementSibling;
+
+            while (
+                next &&
+                !next.classList.contains("highlighter-rouge")
+            ) {
+                next = next.nextElementSibling;
+            }
+
+            if (
+                next &&
+                next.classList.contains("language-plaintext")
+            ) {
+                next.remove();
+            }
+
             paragraph.replaceWith(newBlock);
-            nextBlock.remove();
         });
     }
 
-    // --------------------------------------------------
-    // 5. 建立工具列：語言、Copy、收合
-    // --------------------------------------------------
+
+    // ----------------------------------------
+    // 複製程式碼
+    // ----------------------------------------
+
+    async function copyText(text) {
+
+        try {
+
+            if (
+                navigator.clipboard &&
+                window.isSecureContext
+            ) {
+
+                await navigator.clipboard.writeText(text);
+
+            } else {
+
+                const textarea =
+                    document.createElement("textarea");
+
+                textarea.value = text;
+
+                textarea.style.position = "fixed";
+                textarea.style.opacity = "0";
+
+                document.body.appendChild(textarea);
+
+                textarea.select();
+
+                const success =
+                    document.execCommand("copy");
+
+                textarea.remove();
+
+                if (!success) {
+                    throw new Error("複製失敗");
+                }
+            }
+
+            return true;
+
+        } catch (error) {
+
+            console.error("複製失敗：", error);
+            return false;
+        }
+    }
+
+
+    // ----------------------------------------
+    // 建立工具列
+    // 語言名稱、複製、收合
+    // ----------------------------------------
 
     function setupCodeToolbar() {
 
-        const codeBlocks = document.querySelectorAll(
-            ".post-content div.highlighter-rouge"
-        );
+        content.querySelectorAll(
+            ".highlighter-rouge"
+        ).forEach(function (block) {
 
-        codeBlocks.forEach(function (block) {
-
-            if (block.querySelector(".code-toolbar")) return;
+            if (block.dataset.toolbarReady === "true") {
+                return;
+            }
 
             const code = block.querySelector("pre code");
 
             if (!code) return;
 
-            block.style.position = "relative";
+            block.dataset.toolbarReady = "true";
 
-            // 判斷程式語言
-            const classes = [
-                ...block.classList,
-                ...code.classList
-            ];
+            const rawCode =
+                code.dataset.rawCode !== undefined
+                    ? code.dataset.rawCode
+                    : code.textContent;
 
-            let language = "Code";
+            const lineCount =
+                code.querySelectorAll(".code-line").length ||
+                rawCode.split("\n").length;
 
-            for (const className of classes) {
-
-                const match = className.match(
-                    /^(?:language-|highlight-)(.+)$/
-                );
-
-                if (match) {
-
-                    const key = match[1].toLowerCase();
-
-                    language = languageNames[key] || key;
-                    break;
-                }
-            }
-
-            // 建立工具列
             const toolbar = document.createElement("div");
+
             toolbar.className = "code-toolbar";
 
-            // 語言標籤
-            const languageLabel = document.createElement("span");
-            languageLabel.className = "code-language";
-            languageLabel.textContent = language;
-
-            // Copy 按鈕
-            const copyButton = document.createElement("button");
-
-            copyButton.className = "copy-code-btn";
-            copyButton.type = "button";
-            copyButton.textContent = "Copy";
-
-            copyButton.addEventListener("click", async function () {
-
-                try {
-
-                    const rawCode =
-                        code.dataset.rawCode !== undefined
-                            ? code.dataset.rawCode
-                            : code.innerText;
-
-                    await navigator.clipboard.writeText(rawCode);
-
-                    copyButton.textContent = "Copied!";
-
-                } catch (error) {
-
-                    copyButton.textContent = "Copy Failed";
-                }
-
-                setTimeout(function () {
-                    copyButton.textContent = "Copy";
-                }, 1500);
+            // 語言名稱
+            const languageClass = Array.from(
+                block.classList
+            ).find(function (name) {
+                return name.startsWith("language-");
             });
 
+            const languageKey = languageClass
+                ? languageClass
+                    .substring("language-".length)
+                    .toLowerCase()
+                : "plaintext";
+
+            const languageLabel =
+                document.createElement("span");
+
+            languageLabel.className = "code-language";
+
+            languageLabel.textContent =
+                languageNames[languageKey] || languageKey;
+
             toolbar.appendChild(languageLabel);
+
+
+            // 複製按鈕
+            const copyButton =
+                document.createElement("button");
+
+            copyButton.type = "button";
+            copyButton.textContent = "複製";
+
+            copyButton.addEventListener(
+                "click",
+                async function () {
+
+                    const success = await copyText(rawCode);
+
+                    if (success) {
+
+                        copyButton.textContent = "已複製";
+
+                        setTimeout(function () {
+                            copyButton.textContent = "複製";
+                        }, 1500);
+                    }
+                }
+            );
+
             toolbar.appendChild(copyButton);
 
-            // 計算程式碼行數
-            const lineCount = code.innerText.split("\n").length;
 
-            // 超過指定行數才加入收合功能
-            if (lineCount > COLLAPSE_LINES) {
+            // 超過 15 行才提供收合功能
+            const highlight = block.querySelector(".highlight");
 
-                const toggleButton = document.createElement("button");
+            if (lineCount > MAX_LINES && highlight) {
 
-                toggleButton.className = "collapse-code-btn";
+                const toggleButton =
+                    document.createElement("button");
+
                 toggleButton.type = "button";
-                toggleButton.textContent = "收合";
+                toggleButton.textContent = "展開";
 
-                toggleButton.setAttribute("aria-expanded", "true");
+                highlight.classList.add(
+                    "code-block-collapsed"
+                );
 
-                const codeContainer = block.querySelector(".highlight");
+                toggleButton.addEventListener(
+                    "click",
+                    function () {
 
-                toggleButton.addEventListener("click", function () {
+                        const collapsed =
+                            highlight.classList.toggle(
+                                "code-block-collapsed"
+                            );
 
-                    const isExpanded =
-                        toggleButton.getAttribute("aria-expanded") === "true";
-
-                    if (!codeContainer) return;
-
-                    if (isExpanded) {
-
-                        codeContainer.style.setProperty(
-                            "max-height", "360px", "important"
-                        );
-
-                        codeContainer.style.setProperty(
-                            "overflow", "hidden", "important"
-                        );
-
-                        toggleButton.textContent = "展開";
-
-                        toggleButton.setAttribute(
-                            "aria-expanded", "false"
-                        );
-
-                    } else {
-
-                        codeContainer.style.removeProperty("max-height");
-                        codeContainer.style.removeProperty("overflow");
-
-                        toggleButton.textContent = "收合";
-
-                        toggleButton.setAttribute(
-                            "aria-expanded", "true"
-                        );
+                        toggleButton.textContent =
+                            collapsed ? "展開" : "收合";
                     }
-                });
+                );
 
                 toolbar.appendChild(toggleButton);
             }
 
-            block.appendChild(toolbar);
+            block.insertBefore(
+                toolbar,
+                block.firstChild
+            );
         });
     }
 
-    // --------------------------------------------------
-    // 6. 執行順序
-    // --------------------------------------------------
 
-    await rebuildHighlightBlocks();
+    // ----------------------------------------
+    // 主程式
+    // ----------------------------------------
 
+    const markdown = await loadMarkdown();
+
+    if (markdown !== null) {
+
+        const blocks = parseHighlightBlocks(markdown);
+
+        console.log(
+            "找到 hl 程式碼區塊：",
+            blocks.length
+        );
+
+        rebuildHighlightBlocks(blocks);
+    }
+
+    // 一般程式碼區塊也要建立工具列
     setupCodeToolbar();
 
 });
