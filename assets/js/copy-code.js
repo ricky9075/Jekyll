@@ -117,7 +117,14 @@ document.addEventListener("DOMContentLoaded", async function () {
             "cs": "csharp"
         }[language] || language;
 
-        const grammar = Prism.languages[prismLanguage];
+        const prismReady =
+            typeof Prism !== "undefined" &&
+            Prism.languages &&
+            Prism.languages[prismLanguage];
+        
+        const grammar = prismReady
+            ? Prism.languages[prismLanguage]
+            : null;
 
         const block = document.createElement("div");
 
@@ -162,7 +169,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 lineElement.classList.add("hl-line");
             }
 
-            if (grammar && typeof Prism !== "undefined") {
+            if (grammar) {
 
                 lineElement.innerHTML = Prism.highlight(
                     line,
@@ -209,8 +216,8 @@ document.addEventListener("DOMContentLoaded", async function () {
                 item.fence + item.language + " hl:";
 
             const paragraph = paragraphs.find(function (p) {
-                return p.textContent.trimStart()
-                    .startsWith(openingText);
+                return p.isConnected &&
+                    p.textContent.includes(openingText);
             });
 
             if (!paragraph) {
@@ -218,12 +225,16 @@ document.addEventListener("DOMContentLoaded", async function () {
                 return;
             }
 
-            const nextBlock = paragraph.nextElementSibling;
-
-            if (
-                !nextBlock ||
+            let nextBlock = paragraph.nextElementSibling;
+            
+            while (
+                nextBlock &&
                 !nextBlock.matches(".highlighter-rouge")
             ) {
+                nextBlock = nextBlock.nextElementSibling;
+            }
+            
+            if (!nextBlock) {
                 console.warn("找不到原始程式碼區塊");
                 return;
             }
