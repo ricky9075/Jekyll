@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", async function () {
 
     const content = document.querySelector(
@@ -390,30 +389,10 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
     // ----------------------------------------
-    // 判斷是否為 Markdown 結尾圍欄
-    // ----------------------------------------
-
-    function isClosingFence(element, item) {
-
-        if (!element) return false;
-
-        const text = element.textContent.trim();
-
-        const match = text.match(
-            /^(`+|~+)$/
-        );
-
-        if (!match) return false;
-
-        return (
-            match[1][0] === item.fence[0] &&
-            match[1].length >= item.fence.length
-        );
-    }
-
-
-    // ----------------------------------------
     // 修復 Kramdown 拆開的 hl 程式碼區塊
+    // Kramdown 會把開頭拆成 p，後半段拆成
+    // language-plaintext highlighter-rouge。
+    // 不再尋找獨立的結尾反引號，直接用原始 Markdown 還原。
     // ----------------------------------------
 
     function rebuildHighlightBlocks(blocks) {
@@ -430,13 +409,13 @@ document.addEventListener("DOMContentLoaded", async function () {
                 " hl:" +
                 item.highlightText;
 
-            // 找出包含原始 Markdown 開頭的段落
+            // 找出包含 hl 開頭標記的段落
             const paragraph = paragraphs.find(
                 function (p) {
 
                     return (
                         p.isConnected &&
-                        p.textContent.includes(marker)
+                        p.textContent.trimStart().startsWith(marker)
                     );
                 }
             );
@@ -444,63 +423,52 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (!paragraph) {
 
                 console.warn(
-                    "找不到原始 hl 程式碼區塊：",
+                    "找不到原始 hl 程式碼開頭：",
                     marker
                 );
 
                 return;
             }
 
-            // 找出原始程式碼區塊的結尾
-            const nodesToRemove = [];
+            // 目前 GitHub Pages 的實際 HTML：
+            // p（開頭圍欄 + 前半段程式碼）
+            // div.language-plaintext.highlighter-rouge（後半段程式碼 + 結尾圍欄）
+            const oldCodeBlock = paragraph.nextElementSibling;
 
-            let next = paragraph.nextElementSibling;
-            let foundClosingFence = false;
-
-            while (next) {
-
-                nodesToRemove.push(next);
-
-                if (isClosingFence(next, item)) {
-                    foundClosingFence = true;
-                    break;
-                }
-
-                next = next.nextElementSibling;
-            }
-
-            // 找不到結尾時，不任意刪除網頁內容
-            if (!foundClosingFence) {
+            if (
+                !oldCodeBlock ||
+                !oldCodeBlock.matches(
+                    ".highlighter-rouge.language-plaintext"
+                )
+            ) {
 
                 console.warn(
-                    "找不到 HTML 中的程式碼結尾，保留原始內容：",
-                    marker
+                    "找到 hl 開頭，但後面沒有緊接著的 language-plaintext 區塊：",
+                    marker,
+                    oldCodeBlock
                 );
 
                 return;
             }
 
-            // 建立新的程式碼區塊
+            // 以原始 Markdown 的完整內容建立新區塊
             const newBlock = createCodeBlock(item);
 
-            // 先插入新的程式碼區塊
+            // 插入新區塊，再移除 Kramdown 產生的兩個錯誤區塊
             paragraph.parentNode.insertBefore(
                 newBlock,
                 paragraph
             );
 
-            // 移除原本錯誤的開頭段落
             paragraph.remove();
-
-            // 移除 Kramdown 拆開的舊程式碼及結尾
-            nodesToRemove.forEach(function (node) {
-                node.remove();
-            });
+            oldCodeBlock.remove();
 
             console.log(
                 "已修復程式碼區塊：",
                 item.language,
-                item.keywords
+                item.keywords,
+                "行數：",
+                item.code.split("\n").length
             );
         });
     }
