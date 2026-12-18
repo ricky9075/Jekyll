@@ -94,6 +94,11 @@ document.addEventListener("DOMContentLoaded", async function () {
             white-space: pre;
         }
 
+        .hl-code-block code {
+            display: block;
+            white-space: pre;
+        }
+
         .hl-code-block .code-line {
             display: block;
             white-space: pre;
@@ -193,11 +198,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             const language = opening[2].toLowerCase();
             const highlightText = opening[3].trim();
 
+            // 只使用半形空格分隔關鍵字
             const keywords = highlightText
-                .split(/[,\s]+/)
-                .flatMap(function (item) {
-                    return item.split(/[-_]+/);
-                })
+                .split(/ +/)
                 .filter(Boolean);
 
             const codeLines = [];
@@ -265,60 +268,22 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 
     // ----------------------------------------
-    // Prism Token 拆成逐行 Token
-    // 保留多行註解及字串的語法狀態
+    // 取得 Prism 語言名稱
     // ----------------------------------------
 
-    function splitTokenLines(nodes) {
+    function getPrismLanguage(language) {
 
-        const result = [[]];
+        const aliases = {
+            "cs": "csharp",
+            "js": "javascript",
+            "ps1": "powershell",
+            "py": "python",
+            "ts": "typescript",
+            "yml": "yaml",
+            "shell": "bash"
+        };
 
-        nodes.forEach(function (node) {
-
-            if (typeof node === "string") {
-
-                const parts = node.split("\n");
-
-                parts.forEach(function (part, index) {
-
-                    if (part !== "") {
-                        result[result.length - 1].push(part);
-                    }
-
-                    if (index < parts.length - 1) {
-                        result.push([]);
-                    }
-                });
-
-                return;
-            }
-
-            if (node && typeof node === "object" && node.type) {
-
-                const childNodes = Array.isArray(node.content)
-                    ? node.content
-                    : [node.content];
-
-                const childLines = splitTokenLines(childNodes);
-
-                childLines.forEach(function (children, index) {
-
-                    if (!result[index]) {
-                        result[index] = [];
-                    }
-
-                    result[index].push(
-                        new Prism.Token(
-                            node.type,
-                            children,
-                            node.alias
-                        )
-                    );
-                });
-            }
-        });
-
-        return result;
+        return aliases[language] || language;
     }
 
 
@@ -345,67 +310,68 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         const rawCode = item.code.replace(/\r/g, "");
 
-        // 保存原始程式碼，複製時不受 HTML 影響
+        // 保存原始程式碼，複製時使用
         code.dataset.rawCode = rawCode;
 
         const lines = rawCode.split("\n");
 
-        const prismLanguage =
-            item.language === "cs"
-                ? "csharp"
-                : item.language;
+        const prismLanguage = getPrismLanguage(
+            item.language
+        );
 
         const prismReady =
             typeof Prism !== "undefined" &&
             Prism.languages &&
             Prism.languages[prismLanguage];
 
-        let tokenLines = null;
+        const grammar = prismReady
+            ? Prism.languages[prismLanguage]
+            : null;
 
-        // Prism 載入成功才進行語法上色
-        if (prismReady) {
-
-            try {
-
-                const tokens = Prism.tokenize(
-                    rawCode,
-                    Prism.languages[prismLanguage]
-                );
-
-                tokenLines = splitTokenLines(tokens);
-
-            } catch (error) {
-
-                console.error("Prism 語法處理失敗：", error);
-            }
-        }
-
-        lines.forEach(function (line, index) {
+        lines.forEach(function (line) {
 
             const lineElement = document.createElement("span");
 
             lineElement.className = "code-line";
 
-            // 判斷是否包含指定關鍵字
-            const matched = item.keywords.some(function (keyword) {
-                return line.includes(keyword);
-            });
+            // 判斷這一行是否包含指定關鍵字
+            const matched = item.keywords.some(
+                function (keyword) {
+                    return line.includes(keyword);
+                }
+            );
 
             if (matched) {
                 lineElement.classList.add("hl-line");
             }
 
-            // 有 Prism 就使用語法上色
-            if (tokenLines) {
+            // Prism 逐行進行語法上色
+            if (prismReady) {
 
-                lineElement.innerHTML = Prism.Token.stringify(
-                    tokenLines[index] || [],
-                    prismLanguage
-                );
+                try {
+
+                    lineElement.innerHTML = Prism.highlight(
+                        line,
+                        grammar,
+                        prismLanguage
+                    );
+
+                } catch (error) {
+
+                    console.error(
+                        "Prism 語法處理失敗：",
+                        error
+                    );
+
+                    lineElement.innerHTML =
+                        line === ""
+                            ? "&#8203;"
+                            : escapeHTML(line);
+                }
 
             } else {
 
-                // Prism 無法使用時，退回純文字
+                // Prism 無法使用時，顯示純文字
                 lineElement.innerHTML =
                     line === ""
                         ? "&#8203;"
@@ -420,6 +386,29 @@ document.addEventListener("DOMContentLoaded", async function () {
         wrapper.appendChild(highlight);
 
         return wrapper;
+    }
+
+
+    // ----------------------------------------
+    // 判斷是否為 Markdown 結尾圍欄
+    // ----------------------------------------
+
+    function isClosingFence(element, item) {
+
+        if (!element) return false;
+
+        const text = element.textContent.trim();
+
+        const match = text.match(
+            /^(`+|~+)$/
+        );
+
+        if (!match) return false;
+
+        return (
+            match[1][0] === item.fence[0] &&
+            match[1].length >= item.fence.length
+        );
     }
 
 
@@ -441,11 +430,16 @@ document.addEventListener("DOMContentLoaded", async function () {
                 " hl:" +
                 item.highlightText;
 
-            const paragraph = paragraphs.find(function (p) {
+            // 找出包含原始 Markdown 開頭的段落
+            const paragraph = paragraphs.find(
+                function (p) {
 
-                return p.isConnected &&
-                    p.textContent.includes(marker);
-            });
+                    return (
+                        p.isConnected &&
+                        p.textContent.includes(marker)
+                    );
+                }
+            );
 
             if (!paragraph) {
 
@@ -457,26 +451,57 @@ document.addEventListener("DOMContentLoaded", async function () {
                 return;
             }
 
-            const newBlock = createCodeBlock(item);
+            // 找出原始程式碼區塊的結尾
+            const nodesToRemove = [];
 
-            // 找出緊接在錯誤段落後面的 plaintext 區塊
             let next = paragraph.nextElementSibling;
+            let foundClosingFence = false;
 
-            while (
-                next &&
-                !next.classList.contains("highlighter-rouge")
-            ) {
+            while (next) {
+
+                nodesToRemove.push(next);
+
+                if (isClosingFence(next, item)) {
+                    foundClosingFence = true;
+                    break;
+                }
+
                 next = next.nextElementSibling;
             }
 
-            if (
-                next &&
-                next.classList.contains("language-plaintext")
-            ) {
-                next.remove();
+            // 找不到結尾時，不任意刪除網頁內容
+            if (!foundClosingFence) {
+
+                console.warn(
+                    "找不到 HTML 中的程式碼結尾，保留原始內容：",
+                    marker
+                );
+
+                return;
             }
 
-            paragraph.replaceWith(newBlock);
+            // 建立新的程式碼區塊
+            const newBlock = createCodeBlock(item);
+
+            // 先插入新的程式碼區塊
+            paragraph.parentNode.insertBefore(
+                newBlock,
+                paragraph
+            );
+
+            // 移除原本錯誤的開頭段落
+            paragraph.remove();
+
+            // 移除 Kramdown 拆開的舊程式碼及結尾
+            nodesToRemove.forEach(function (node) {
+                node.remove();
+            });
+
+            console.log(
+                "已修復程式碼區塊：",
+                item.language,
+                item.keywords
+            );
         });
     }
 
