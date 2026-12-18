@@ -1,3 +1,17 @@
+/* Prism 程式碼區塊逐行顯示 */
+.code-line {
+    display: block;
+    white-space: pre;
+}
+
+/* hl: 關鍵字符合時，標示整行 */
+.code-line.hl-line {
+    background-color: #fff2a8;
+    display: block;
+}
+
+/* 暗色模式可再另外調整 */
+
 .code-highlight-line {
     display: inline-block;
     width: 100%;
